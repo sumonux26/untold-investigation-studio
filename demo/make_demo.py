@@ -43,6 +43,39 @@ def voice():
         time.sleep(20)
     raise SystemExit('no voice')
 
+def split_whisper(path):
+    """word times from faster-whisper, matched to the script words -> (start, end) per spoken line"""
+    import re, difflib
+    from faster_whisper import WhisperModel
+    m = WhisperModel('base.en', device='cpu', compute_type='int8')
+    segs, _ = m.transcribe(path, word_timestamps=True, language='en')
+    hw = [(re.sub(r"[^a-z0-9]", '', w.word.lower()), w.start, w.end) for sg in segs for w in sg.words]
+    hw = [x for x in hw if x[0]]
+    lines = [s['say'] for s in SHOTS if s['say']]
+    sw, owner = [], []
+    for li, l in enumerate(lines):
+        for t in l.split():
+            t = re.sub(r"[^a-z0-9]", '', t.lower())
+            if t: sw.append(t); owner.append(li)
+    sm = difflib.SequenceMatcher(None, sw, [x[0] for x in hw], autojunk=False)
+    m2h = {}
+    for a_, b_, size in sm.get_matching_blocks():
+        for k in range(size): m2h[a_ + k] = b_ + k
+    first = {}; last = {}
+    for k, li in enumerate(owner):
+        if k in m2h:
+            first.setdefault(li, hw[m2h[k]][1]); last[li] = hw[m2h[k]][2]
+    out = []
+    for li in range(len(lines)):
+        st = first.get(li); en = last.get(li)
+        if st is None: st = out[-1][1] if out else 0.0
+        if en is None: en = st + 2.0
+        out.append((st, en))
+    for li in range(1, len(out)):   # keep them in order
+        if out[li][0] < out[li - 1][1]: out[li] = (out[li - 1][1], max(out[li][1], out[li - 1][1] + 0.5))
+    log('lines (whisper):', [round(b - a_, 1) for a_, b in out], 'matched', len(m2h), 'of', len(sw))
+    return out
+
 def split(path, n):
     """the n-1 longest pauses become the line boundaries -> [(start, end)] per spoken line"""
     a, sr = sf.read(path); a = a if a.ndim == 1 else a.mean(1)
@@ -79,7 +112,7 @@ def picture(i, prompt):
     p = os.path.join(OUT, f'pic{i:02d}.jpg')
     if os.path.exists(p): return p
     if os.environ.get('LOCAL'): return None
-    url = 'https://image.pollinations.ai/prompt/' + urllib.parse.quote(prompt + ', ' + STYLE) + f'?width=1920&height=1080&nologo=true&seed={1000 + i}&model=flux'
+    url = 'https://image.pollinations.ai/prompt/' + urllib.parse.quote(prompt + ', ' + STYLE) + f'?width=1920&height=1080&nologo=true&seed={1000 + i}'
     for k in range(4):
         try:
             r = requests.get(url, timeout=180)
@@ -87,7 +120,7 @@ def picture(i, prompt):
                 open(p, 'wb').write(r.content); return p
             log('picture', i, r.status_code)
         except Exception as e: log('picture', i, str(e)[:120])
-        time.sleep(8)
+        time.sleep(12)
     return None
 
 def stock(i, q, need):
@@ -213,7 +246,9 @@ def music(T, sr=48000):
 def main():
     vp = voice()
     spoken = [s for s in SHOTS if s['say']]
-    segs, vsr = split(vp, len(spoken))
+    try: segs = split_whisper(vp); vsr = sf.info(vp).samplerate
+    except Exception as e:
+        log('whisper failed, using pauses:', str(e)[:200]); segs, vsr = split(vp, len(spoken))
     a, _ = sf.read(vp); a = a if a.ndim == 1 else a.mean(1)
     # timeline: each spoken line keeps its natural place; the title card adds a gap after its line
     lead = 0.6
