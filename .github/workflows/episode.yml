@@ -6,7 +6,7 @@ on:
         description: 'episode folder'
         default: 'ep01'
       jobs:
-        description: 'voice, pics, stock (comma list)'
+        description: 'voice, pics, stock, media (comma list)'
         default: 'voice,pics,stock'
       new_voice:
         description: 'make every voice chunk again (yes/no)'
@@ -75,3 +75,21 @@ jobs:
         run: |
           gh release view ${{ inputs.ep }} >/dev/null 2>&1 || gh release create ${{ inputs.ep }} -t ${{ inputs.ep }} -n "episode files" || true
           cd out/stock && ls *.mp4 >/dev/null 2>&1 && tar cf ../../stock.tar *.mp4 credits.json && gh release upload ${{ inputs.ep }} ../../stock.tar --clobber || true
+  media:
+    if: contains(inputs.jobs, 'media')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests
+      - run: python ${{ inputs.ep }}/media.py ${{ inputs.ep }}
+      - name: Store
+        if: always()
+        run: |
+          gh release view ${{ inputs.ep }} >/dev/null 2>&1 || gh release create ${{ inputs.ep }} -t ${{ inputs.ep }} -n "episode files" || true
+          cd out/media && tar cf ../../media.tar * && gh release upload ${{ inputs.ep }} ../../media.tar --clobber || true
