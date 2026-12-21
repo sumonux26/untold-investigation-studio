@@ -1,0 +1,82 @@
+name: scene3d
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'stills or render'
+        default: 'stills'
+      frames:
+        description: 'frames for stills'
+        default: '100,230,330,470,520,640,800'
+permissions:
+  contents: write
+jobs:
+  stills:
+    if: inputs.mode == 'stills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Blender
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 ffmpeg >/dev/null
+          pip install -q bpy==5.3.1 pillow
+      - name: Stills
+        run: |
+          mkdir -p out && SAMPLES=32 python scene3d/heist2.py still ${{ inputs.frames }} out/s 50
+          python -c "
+          from PIL import Image; import glob
+          fs=sorted(glob.glob('out/s_*.png'), key=lambda p:int(p.split('_')[-1][:-4])); ims=[Image.open(f).convert('RGB') for f in fs]; w,h=ims[0].size
+          s=Image.new('RGB',(3*w,((len(ims)+2)//3)*h),'white')
+          [s.paste(im,((i%3)*w,(i//3)*h)) for i,im in enumerate(ims)]; s.save('out/stills.jpg',quality=88)"
+      - name: Store
+        if: always()
+        run: |
+          gh release view scene3d >/dev/null 2>&1 || gh release create scene3d -t scene3d -n "3D test files"
+          gh release upload scene3d out/stills.jpg --clobber || true
+  render:
+    if: inputs.mode == 'render'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Blender
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libsm6 libxkbcommon0 >/dev/null
+          pip install -q bpy==5.3.1
+      - name: Render part
+        run: |
+          P=${{ matrix.part }}; F0=$((P*108+1)); F1=$((P*108+108))
+          SAMPLES=48 python scene3d/heist2.py render $F0 $F1 frames 100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.part }}
+          path: frames
+  assemble:
+    if: inputs.mode == 'render'
+    needs: render
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Encode
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p all && for d in parts/frames-*; do cp $d/*.jpg all/; done
+          ffmpeg -v error -y -framerate 24 -pattern_type glob -i 'all/f_*.jpg' -vf "fps=24,format=yuv420p" -c:v libx264 -crf 17 -preset slow scene3d_raw.mp4
+          gh release view scene3d >/dev/null 2>&1 || gh release create scene3d -t scene3d -n "3D test files"
+          gh release upload scene3d scene3d_raw.mp4 --clobber
