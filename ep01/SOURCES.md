@@ -1,0 +1,13 @@
+# Episode 1 sources: The $25 Million Video Call
+- CNN (via AOL), Arup confirmed as victim, May 2024: https://www.aol.com/british-engineering-giant-arup-revealed-030558591.html
+- SCMP, Arup confirmed, 15 transfers to 5 accounts over a week: https://scmp.com/news/hong-kong/law-and-crime/article/3263151/
+- Fortune, deepfake CFO, ordeal lasted a week: https://fortune.com/europe/2024/05/17/arup-deepfake-fraud-scam-victim-hong-kong-25-million-cfo/
+- CFO Dive / FT, confidential transaction, five HK accounts: https://www.cfodive.com/news/scammers-siphon-25m-engineering-firm-arup-via-ai-deepfake-cfo/716501/
+- The Standard HK, pre-recorded conference; May 2024 HK$4m case: https://www.thestandard.com.hk/news/article/217813/
+- AI Incident Database (Baron Chan quotes, police notified 29 Jan, asked to introduce himself): https://incidentdatabase.ai/reports/3624/ , https://incidentdatabase.ai/reports/3630
+- Computing, Arup statement (finances/operations not affected, systems secure): https://computing.co.uk/news/4209651/deepfake-fraud-costs-engineering-giant-arup-gbp20m
+- WEF, Rob Greig interview (45 minutes): https://www.weforum.org/stories/2025/02/deepfake-ai-cybercrime-arup/
+- Fortune/Bloomberg, Ferrari book question, WPP attempt: https://fortune.com/2024/07/27/ferrari-deepfake-attempt-scammer-security-question-ceo-benedetto-vigna-cybersecurity-ai/
+- FBI IC3 2025 report, $893M AI-related losses: https://www.pymnts.com/news/security-and-risk/2026/fbi-flags-893-million-in-ai-driven-scams/
+- UH West Oahu, investigation ongoing (Nov 2025): https://westoahu.hawaii.edu/cyber/forensics-weekly-executive-summmaries/arup-deekfake-scam-forensic-analysis/
+- 2019 UK energy firm voice clone (WSJ, widely reported) and 2020 UAE $35M voice clone (Forbes, 2021).

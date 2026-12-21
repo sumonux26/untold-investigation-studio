@@ -1,0 +1,117 @@
+"""Narration for an episode: Gemini TTS (voice Alnilam) in chunks -> faster-whisper word times -> one clip per beat.
+Usage: python ep01/voice.py ep01      (on GitHub Actions; needs GEMINI_API_KEY)
+Writes out/voice/b###.wav + out/voice/beats.json. Chunks already made are reused from the release (saves free quota)."""
+import os, sys, re, json, base64, wave, time, difflib, importlib.util, tarfile, io
+import numpy as np, requests, soundfile as sf
+
+EP = sys.argv[1] if len(sys.argv) > 1 else 'ep01'
+spec = importlib.util.spec_from_file_location('script', os.path.join(EP, 'script.py')); S = importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
+REPO = os.environ.get('GITHUB_REPOSITORY', 'sumonux26/untold-investigation-studio')
+OUT = os.path.abspath('out/voice'); os.makedirs(OUT, exist_ok=True)
+VOICE = os.environ.get('VOICE', 'Alnilam'); MODEL = os.environ.get('TTS_MODEL', 'gemini-3.8-flash-tts')
+
+BASE = ("You are a male documentary narrator recording a true crime documentary in a quiet studio, telling the story like a film. "
+        "Speak clearly so every word is easy to understand, at an unhurried storytelling pace. Natural and human, never like an advert. "
+        "Leave a short pause between paragraphs, and a longer pause after very short dramatic lines. ")
+MOODS = [  # one per part: cold open, then each chapter card in order
+    "This part is the cold open: low, soft and close to the microphone, building quiet suspense. The line 'Not one of the people on that call was real.' is said slowly and firmly.",
+    "Calm, curious storytelling, setting the scene.",
+    "Calm, then a little tense. Short lines land firmly.",
+    "Tense and immersive, as if the listener is inside the meeting. 'And then, the meeting ends. Abruptly.' is sharp.",
+    "Thoughtful and clear, explaining how the trick worked, each pressure named with weight.",
+    "Steady and serious. Numbers are said clearly and with weight.",
+    "Building tension, then the reveal. 'It was Arup.' is short and hard.",
+    "Serious and a little unsettling. 'Forty-five minutes, to become someone else.' is slow and quiet.",
+    "Storytelling, like recalling old cases. Numbers said with weight.",
+    "Storytelling with growing tension; the Ferrari question is said slowly, like a quote.",
+    "Serious and clear.",
+    "Calm, warm and practical, like good advice.",
+    "Serious, then soft and ominous at the very end. The last question is quiet, slow and direct.",
+]
+PART = []
+_p = 0
+for _b in S.BEATS:
+    if _b.get('ch'): _p += 1
+    PART.append(_p)
+def mood_for(i): return MOODS[min(PART[i], len(MOODS) - 1)]
+
+def chunks(maxw=300):
+    out, cur, w = [], [], 0
+    for i, b in enumerate(S.BEATS):
+        if not b['say']: continue
+        n = len(b['say'].split())
+        if cur and (w + n > maxw or (b.get('ch') and w > 120) or PART[i] != PART[cur[0]] and w > 200): out.append(cur); cur, w = [], 0
+        cur.append(i); w += n
+    if cur: out.append(cur)
+    return out
+
+def tts(text, path):
+    for k in range(4):
+        r = requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent',
+                          headers={'x-goog-api-key': os.environ['GEMINI_API_KEY'].strip()},
+                          json={'contents': [{'parts': [{'text': text}]}], 'generationConfig': {'responseModalities': ['AUDIO'],
+                                'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': VOICE}}}}}, timeout=600)
+        if r.status_code == 200:
+            part = r.json()['candidates'][0]['content']['parts'][0]['inlineData']; raw = base64.b64decode(part['data'])
+            if raw[:4] == b'RIFF': open(path, 'wb').write(raw)
+            else:
+                with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(raw)
+            return True
+        print('tts failed', r.status_code, r.text[:400], flush=True)
+        if r.status_code in (400, 401, 403): raise SystemExit('tts: key or request problem')
+        time.sleep(40 if r.status_code == 429 else 15)
+    return False
+
+def norm(t): return re.sub(r"[^a-z0-9]", '', t.lower().replace('\u2019', "'"))
+NUMW = {'twentyninth': '29th'}
+
+def main():
+    cache = {}
+    r = requests.get(f'https://github.com/{REPO}/releases/download/{EP}/voice_chunks.tar', timeout=120)
+    if r.status_code == 200 and not os.environ.get('NEW_VOICE'):
+        with tarfile.open(fileobj=io.BytesIO(r.content)) as t: t.extractall(OUT)
+    from faster_whisper import WhisperModel
+    wm = WhisperModel('base.en', device='cpu', compute_type='int8')
+    info, made = {}, 0
+    for ci, ids in enumerate(chunks()):
+        key = '|'.join(S.BEATS[i]['say'] for i in ids)
+        cp = os.path.join(OUT, f'chunk{ci:02d}.wav'); hp = cp + '.txt'
+        if not (os.path.exists(cp) and os.path.exists(hp) and open(hp).read() == key):
+            parts = sorted(set(PART[i] for i in ids)); md = ' Then: '.join(MOODS[min(p, len(MOODS) - 1)] for p in parts)
+            text = BASE + md + "\n\n" + "\n\n".join(S.BEATS[i]['say'] for i in ids)
+            if made: time.sleep(25)
+            print('chunk', ci, len(key.split()), 'words', flush=True)
+            if not tts(text, cp): raise SystemExit('tts quota or error, stopping; finished chunks are kept')
+            open(hp, 'w').write(key); made += 1
+        a, sr = sf.read(cp); a = a if a.ndim == 1 else a.mean(1)
+        a16 = np.interp(np.arange(int(len(a) * 16000 / sr)) * sr / 16000, np.arange(len(a)), a).astype(np.float32)
+        segs, _ = wm.transcribe(a16, word_timestamps=True, language='en')
+        hw = [(norm(w.word), w.start, w.end) for sg in segs for w in sg.words]; hw = [x for x in hw if x[0]]
+        sw, owner = [], []
+        for i in ids:
+            for t in S.BEATS[i]['say'].split():
+                if norm(t): sw.append(norm(t)); owner.append(i)
+        sm = difflib.SequenceMatcher(None, [x[0] for x in hw], sw, autojunk=False)
+        span = {}
+        for blk in sm.get_matching_blocks():
+            for j in range(blk.size):
+                i = owner[blk.b + j]; s, e = hw[blk.a + j][1], hw[blk.a + j][2]
+                sp = span.setdefault(i, [s, e]); sp[0] = min(sp[0], s); sp[1] = max(sp[1], e)
+        print('chunk', ci, 'matched', sum(b.size for b in sm.get_matching_blocks()), 'of', len(sw), flush=True)
+        # beats whisper missed: place them in the gap between their neighbours
+        for k, i in enumerate(ids):
+            if i not in span:
+                prev = max([span[j][1] for j in ids[:k] if j in span] or [0]); nxt = min([span[j][0] for j in ids[k + 1:] if j in span] or [len(a) / sr])
+                span[i] = [prev + 0.05, max(prev + 0.3, nxt - 0.05)]; print('  guessed beat', i)
+        for k, i in enumerate(ids):
+            s, e = span[i]
+            lo = span[ids[k - 1]][1] if k else 0.0; hi = span[ids[k + 1]][0] if k + 1 < len(ids) else len(a) / sr
+            s = max(lo, s - 0.10); e = min(hi, e + 0.18)
+            seg = a[int(s * sr):int(e * sr)]
+            f = np.minimum(1, np.minimum(np.arange(len(seg)), len(seg) - np.arange(len(seg))) / (0.01 * sr)); seg = seg * f
+            sf.write(os.path.join(OUT, f'b{i:03d}.wav'), seg, sr)
+            info[i] = dict(dur=len(seg) / sr, chunk=ci)
+    json.dump({'sr': 24000, 'beats': info}, open(os.path.join(OUT, 'beats.json'), 'w'), indent=1)
+    print('total speech', round(sum(v['dur'] for v in info.values()) / 60, 2), 'min')
+
+if __name__ == '__main__': main()
