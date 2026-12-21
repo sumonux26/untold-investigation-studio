@@ -103,14 +103,23 @@ def main():
             if i not in span:
                 prev = max([span[j][1] for j in ids[:k] if j in span] or [0]); nxt = min([span[j][0] for j in ids[k + 1:] if j in span] or [len(a) / sr])
                 span[i] = [prev + 0.05, max(prev + 0.3, nxt - 0.05)]; print('  guessed beat', i)
+        # cut between beats at the quietest moment between one beat's last word and the next beat's first word
+        hop = int(0.01 * sr); env = np.sqrt(np.convolve(a ** 2, np.ones(hop * 3) / (hop * 3), 'same'))[::hop]
+        def quiet(lo, hi):
+            lo, hi = max(0.0, lo), min(len(a) / sr, hi)
+            if hi <= lo + 0.02: return (lo + hi) / 2
+            i0, i1 = int(lo * 100), max(int(lo * 100) + 1, int(hi * 100)); j = int(np.argmin(env[i0:i1])); return (i0 + j) / 100
+        cuts = [quiet(span[ids[0]][0] - 0.6, span[ids[0]][0] - 0.02)]
+        for k in range(len(ids) - 1):
+            e0, s1 = span[ids[k]][1], span[ids[k + 1]][0]
+            cuts.append(quiet(min(e0, s1) - 0.05, max(e0, s1) + 0.15))
+        cuts.append(quiet(span[ids[-1]][1] + 0.05, span[ids[-1]][1] + 0.9))
         for k, i in enumerate(ids):
-            s, e = span[i]
-            lo = span[ids[k - 1]][1] if k else 0.0; hi = span[ids[k + 1]][0] if k + 1 < len(ids) else len(a) / sr
-            s = max(lo, s - 0.10); e = min(hi, e + 0.18)
+            s, e = cuts[k], cuts[k + 1]
             seg = a[int(s * sr):int(e * sr)]
-            f = np.minimum(1, np.minimum(np.arange(len(seg)), len(seg) - np.arange(len(seg))) / (0.01 * sr)); seg = seg * f
+            f = np.minimum(1, np.minimum(np.arange(len(seg)), len(seg) - np.arange(len(seg))) / (0.012 * sr)); seg = seg * f
             sf.write(os.path.join(OUT, f'b{i:03d}.wav'), seg, sr)
-            info[i] = dict(dur=len(seg) / sr, chunk=ci)
+            info[i] = dict(dur=len(seg) / sr, chunk=ci, words=[span[i][0] - s, span[i][1] - s])
     json.dump({'sr': 24000, 'beats': info}, open(os.path.join(OUT, 'beats.json'), 'w'), indent=1)
     print('total speech', round(sum(v['dur'] for v in info.values()) / 60, 2), 'min')
 
