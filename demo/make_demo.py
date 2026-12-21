@@ -48,7 +48,9 @@ def split_whisper(path):
     import re, difflib
     from faster_whisper import WhisperModel
     m = WhisperModel('base.en', device='cpu', compute_type='int8')
-    segs, _ = m.transcribe(path, word_timestamps=True, language='en')
+    a, sr0 = sf.read(path); a = a if a.ndim == 1 else a.mean(1)
+    a16 = np.interp(np.arange(int(len(a) * 16000 / sr0)) * sr0 / 16000, np.arange(len(a)), a).astype(np.float32)
+    segs, _ = m.transcribe(a16, word_timestamps=True, language='en')
     hw = [(re.sub(r"[^a-z0-9]", '', w.word.lower()), w.start, w.end) for sg in segs for w in sg.words]
     hw = [x for x in hw if x[0]]
     lines = [s['say'] for s in SHOTS if s['say']]
@@ -108,19 +110,24 @@ def split(path, n):
     segs.append((s, t1)); log('lines:', [round(b - a_, 1) for a_, b in segs]); return segs, sr
 
 # ------------------------------------------------------------------ pictures / footage
+LAST_PIC = 0.0
 def picture(i, prompt):
     p = os.path.join(OUT, f'pic{i:02d}.jpg')
     if os.path.exists(p): return p
     if os.environ.get('LOCAL'): return None
     url = 'https://image.pollinations.ai/prompt/' + urllib.parse.quote(prompt + ', ' + STYLE) + f'?width=1920&height=1080&nologo=true&seed={1000 + i}'
-    for k in range(4):
+    global LAST_PIC
+    for k in range(7):
+        wait = 18 - (time.time() - LAST_PIC)
+        if wait > 0: time.sleep(wait)
+        LAST_PIC = time.time()
         try:
             r = requests.get(url, timeout=180)
             if r.status_code == 200 and r.headers.get('content-type', '').startswith('image') and len(r.content) > 20000:
                 open(p, 'wb').write(r.content); return p
             log('picture', i, r.status_code)
         except Exception as e: log('picture', i, str(e)[:120])
-        time.sleep(12)
+        time.sleep(20 + 10 * k)
     return None
 
 def stock(i, q, need):
@@ -272,6 +279,8 @@ def main():
         s0, e0 = starts[m], ends[m]; sh = (TITLE_GAP if m > gap_after else 0.0) + lead
         st = (0.0 if m == 0 else s0 + sh); en = e0 + sh
         shots.append((k, st, en - st))
+    for k, s in enumerate(SHOTS):
+        if s.get('pic') and not (s.get('stock') and os.environ.get('PEXELS_API_KEY')): log('picture', k, 'ok' if picture(k, s['pic']) else 'MISSING')
     files = []
     for k, st, dur in shots:
         s = SHOTS[k]; path = os.path.join(OUT, f'shot{k:02d}.mp4'); over = s.get('over')
