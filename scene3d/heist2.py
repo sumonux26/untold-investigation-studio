@@ -143,7 +143,9 @@ def strip(arm, clip, f0, f1, speed=1.0, blendin=6):
     if act is None: print('missing clip', clip); return
     tr = ad.nla_tracks.new(); st = tr.strips.new(clip, int(f0), act)
     n = act.frame_range[1] - act.frame_range[0]
-    st.scale = 1.0 / speed; st.repeat = max(1.0, (f1 - f0) / (n / speed)); st.blend_in = blendin; st.extend_mode = 'HOLD'
+    st.scale = 1.0 / speed; st.repeat = max(1.0, (f1 - f0) / (n / speed)); st.blend_in = blendin
+    try: st.extrapolation = 'HOLD_FORWARD'
+    except Exception: pass
     return st
 
 def move(obj, keys, rz=None):
@@ -161,7 +163,7 @@ def people(M):
         strip(a, 'walk', 1, 175, 1.0); strip(a, 'idle', 170, 600, 1.0); strip(a, 'run', 600, 864, 1.0)
         move(p, [(1, (x, -7.4 + yoff)), (170, (x, 2.75 + yoff * 0.3)), (600, (x, 2.75 + yoff * 0.3)), (606, (x, 2.6 + yoff * 0.3)), (700, (x, -9.5))],
              [(1, math.pi), (598, math.pi), (604, 0.0), (864, 0.0)])
-        for fc in (p.animation_data.action.fcurves if hasattr(p.animation_data.action, 'fcurves') else []):
+        for fc in curves_of(p):
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
     return (p1, a1), (p2, a2)
 
