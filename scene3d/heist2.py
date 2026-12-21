@@ -2,7 +2,7 @@
 Figures: three.js Xbot (Mixamo mannequin, walk/run/idle clips) in a clay material. Floor/wood: Poly Haven (CC0) textures.
 python heist2.py still 120,230 out/s 40   |   python heist2.py render f0 f1 outdir [percent]"""
 import bpy, bmesh, math, random, sys, os, json, urllib.request
-from mathutils import Vector
+from mathutils import Vector, Matrix
 import addon_utils
 addon_utils.enable('cycles', default_set=True)
 
@@ -168,17 +168,26 @@ def people(M):
     return (p1, a1), (p2, a2)
 
 def hammer(M):
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.017, depth=0.36, location=(0, 0, 0)); h = bpy.context.object
+    # head centre is the object origin; the handle runs down local -z to the (off-screen) hand
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.8, location=(0, 0, -0.4)); h = bpy.context.object
     h.data.materials.append(mat('handle', (0.16, 0.08, 0.04), 0.45)); bpy.ops.object.shade_smooth()
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.18)); hd = bpy.context.object; hd.scale = (0.12, 0.042, 0.042)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0)); hd = bpy.context.object; hd.scale = (0.13, 0.045, 0.045)
     hd.data.materials.append(mat('steel', (0.62, 0.62, 0.64), 0.22, 1.0))
-    bev = hd.modifiers.new('b', 'BEVEL'); bev.width = 0.006; bev.segments = 2
     bpy.ops.object.select_all(action='DESELECT'); hd.select_set(True); h.select_set(True); bpy.context.view_layer.objects.active = h; bpy.ops.object.join()
-    # it swings down onto the hero lid (close-up shot only)
-    keys = [(391, (0.75, 3.3, 2.15), (math.radians(-30), math.radians(-70), 0)), (440, (0.72, 3.32, 2.05), (math.radians(-30), math.radians(-78), 0)),
-            (HIT, (0.42, 3.58, 1.47), (math.radians(-10), math.radians(-12), 0)), (HIT + 30, (0.40, 3.57, 1.36), (math.radians(-6), math.radians(4), 0)), (560, (0.5, 3.45, 1.62), (math.radians(-20), math.radians(-25), 0))]
-    for f, loc, rot in keys:
-        h.location = loc; h.rotation_euler = rot; h.keyframe_insert('location', frame=f); h.keyframe_insert('rotation_euler', frame=f)
+    h.data.transform(Matrix.Translation((0, 0, -0.4))); h.location = (0, 0, 0)
+    bev = h.modifiers.new('b', 'BEVEL'); bev.width = 0.004; bev.segments = 2; bev.limit_method = 'ANGLE'
+    h.rotation_mode = 'QUATERNION'
+    L = 0.73
+    hit = Vector((0.36, 3.6, 1.52)); hand = hit + L * Vector((0.54, 0.15, 0.23)).normalized()
+    us = {391: Vector((-0.2, 0.05, 1)), 440: Vector((-0.3, 0.0, 1)), HIT: (hit - hand), HIT + 30: (hit - hand) + Vector((0, 0, -0.03)), 560: Vector((-0.5, -0.1, 0.6))}
+    us = {f: u.normalized() for f, u in us.items()}
+    A = us[440].cross(us[HIT]).normalized()
+    if us[HIT].cross(A).z > 0: A = -A
+    for f in (391, 440, HIT, HIT + 30, 560):
+        z = us[f]; x = z.cross(A).normalized(); y = z.cross(x)
+        m = Matrix((x, y, z)).transposed()
+        h.location = hand + L * z; h.rotation_quaternion = m.to_quaternion()
+        h.keyframe_insert('location', frame=f); h.keyframe_insert('rotation_quaternion', frame=f)
     h.hide_render = True; h.keyframe_insert('hide_render', frame=390); h.hide_render = False; h.keyframe_insert('hide_render', frame=391)
     h.keyframe_insert('hide_render', frame=560); h.hide_render = True; h.keyframe_insert('hide_render', frame=561)
     return h
