@@ -26,7 +26,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2 fonts-dejavu-core
           mkdir -p ~/.fonts && cp assets/fonts/* ~/.fonts/ && fc-cache -f >/dev/null
-          pip install -q requests numpy soundfile cairocffi
+          pip install -q requests numpy soundfile cairocffi faster-whisper
       - name: Make the demo
         run: python demo/make_demo.py
       - name: Store the result
