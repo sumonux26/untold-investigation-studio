@@ -1,0 +1,37 @@
+name: demo
+on:
+  workflow_dispatch:
+    inputs:
+      new_voice:
+        description: 'Make a new voice take (uses Gemini quota)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      NEW_VOICE: ${{ inputs.new_voice && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tools and fonts
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2 fonts-dejavu-core
+          mkdir -p ~/.fonts && cp assets/fonts/* ~/.fonts/ && fc-cache -f >/dev/null
+          pip install -q requests numpy soundfile cairocffi
+      - name: Make the demo
+        run: python demo/make_demo.py
+      - name: Store the result
+        if: always()
+        run: |
+          gh release view demo >/dev/null 2>&1 || gh release create demo -t demo -n "Demo files"
+          ls out/untold_demo.mp4 && gh release upload demo out/untold_demo.mp4 --clobber || true
+          ls out/voice.wav && gh release upload demo out/voice.wav --clobber || true
