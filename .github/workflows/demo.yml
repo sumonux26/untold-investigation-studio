@@ -35,3 +35,4 @@ jobs:
           gh release view demo >/dev/null 2>&1 || gh release create demo -t demo -n "Demo files"
           ls out/untold_demo.mp4 && gh release upload demo out/untold_demo.mp4 --clobber || true
           ls out/voice.wav && gh release upload demo out/voice.wav --clobber || true
+          ls out/pics.tar && gh release upload demo out/pics.tar --clobber || true
