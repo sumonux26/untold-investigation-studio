@@ -214,7 +214,7 @@ def anim_shot(i, kind, dur, path):
 GRADE = 'eq=contrast=1.07:saturation=0.8:brightness=-0.02,colorbalance=bs=0.05:bm=0.02:rh=0.03,noise=alls=7:allf=t+u,vignette=PI/5'
 def photo_shot(i, img, ov, dur, path):
     n = int(dur * FPS) + 1; mode = i % 4
-    z = {0: f"1+0.10*on/{n}", 1: f"1.10-0.10*on/{n}", 2: "1.08", 3: "1.08"}[mode]
+    z = {0: f"1.06+0.10*on/{n}", 1: f"1.16-0.10*on/{n}", 2: "1.12", 3: "1.12"}[mode]   # never below 1.06: hides the corner mark
     x = {2: f"(iw-iw/zoom)*on/{n}", 3: f"(iw-iw/zoom)*(1-on/{n})"}.get(mode, "iw/2-(iw/zoom/2)")
     vf = f"[0]scale=3840:2160,zoompan=z='{z}':x='{x}':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},{GRADE}[v]"
     ins = ['-loop', '1', '-framerate', str(FPS), '-t', f'{dur:.3f}', '-i', img]
@@ -251,12 +251,19 @@ def music(T, sr=48000):
     return out / (np.max(np.abs(out)) + 1e-9)
 
 def main():
+    r = requests.get(f'https://github.com/{REPO}/releases/download/demo/pics.tar', timeout=120)
+    if r.status_code == 200 and len(r.content) > 10000 and not os.environ.get('NEW_PICS'):
+        import tarfile; tarfile.open(fileobj=io.BytesIO(r.content)).extractall(OUT); log('pictures: reused', len([f for f in os.listdir(OUT) if f.startswith('pic')]))
     vp = voice()
     spoken = [s for s in SHOTS if s['say']]
     try: segs = split_whisper(vp); vsr = sf.info(vp).samplerate
     except Exception as e:
         log('whisper failed, using pauses:', str(e)[:200]); segs, vsr = split(vp, len(spoken))
     a, _ = sf.read(vp); a = a if a.ndim == 1 else a.mean(1)
+    # the take may start with the narrator reading the style note: start at the first script word, stop after the last
+    v_off = max(0.0, segs[0][0] - 0.35); v_end = min(len(a) / vsr, segs[-1][1] + 1.0)
+    a = a[int(v_off * vsr):int(v_end * vsr)]; segs = [(x - v_off, y - v_off) for x, y in segs]
+    log('voice trimmed: start', round(v_off, 1), 's, length', round(len(a) / vsr, 1), 's')
     # timeline: each spoken line keeps its natural place; the title card adds a gap after its line
     lead = 0.6
     ti = next(k for k, s in enumerate(SHOTS) if s.get('title')); gap_after = sum(1 for s in SHOTS[:ti] if s['say']) - 1
@@ -281,6 +288,10 @@ def main():
         shots.append((k, st, en - st))
     for k, s in enumerate(SHOTS):
         if s.get('pic') and not (s.get('stock') and os.environ.get('PEXELS_API_KEY')): log('picture', k, 'ok' if picture(k, s['pic']) else 'MISSING')
+    import tarfile
+    with tarfile.open(os.path.join(OUT, 'pics.tar'), 'w') as tf:
+        for f in sorted(os.listdir(OUT)):
+            if f.startswith('pic') and f.endswith('.jpg'): tf.add(os.path.join(OUT, f), arcname=f)
     files = []
     for k, st, dur in shots:
         s = SHOTS[k]; path = os.path.join(OUT, f'shot{k:02d}.mp4'); over = s.get('over')
