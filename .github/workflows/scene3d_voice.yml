@@ -1,0 +1,23 @@
+name: scene3d_voice
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests numpy soundfile faster-whisper
+      - run: python scene3d/voice.py
+      - name: Store
+        run: |
+          cd out && tar cf ../v3d.tar v3d_*.wav v3d.json && cd ..
+          gh release view scene3d >/dev/null 2>&1 || gh release create scene3d -t scene3d -n "3D test files"
+          gh release upload scene3d v3d.tar --clobber
