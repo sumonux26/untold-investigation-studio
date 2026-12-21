@@ -1,0 +1,77 @@
+name: episode
+on:
+  workflow_dispatch:
+    inputs:
+      ep:
+        description: 'episode folder'
+        default: 'ep01'
+      jobs:
+        description: 'voice, pics, stock (comma list)'
+        default: 'voice,pics,stock'
+      new_voice:
+        description: 'make every voice chunk again (yes/no)'
+        default: 'no'
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  voice:
+    if: contains(inputs.jobs, 'voice')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      NEW_VOICE: ${{ inputs.new_voice == 'yes' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests numpy soundfile faster-whisper
+      - run: python ${{ inputs.ep }}/voice.py ${{ inputs.ep }}
+      - name: Store
+        if: always()
+        run: |
+          gh release view ${{ inputs.ep }} >/dev/null 2>&1 || gh release create ${{ inputs.ep }} -t ${{ inputs.ep }} -n "episode files" || true
+          cd out/voice || exit 0
+          ls chunk*.wav >/dev/null 2>&1 && tar cf ../../voice_chunks.tar chunk*.wav chunk*.txt && gh release upload ${{ inputs.ep }} ../../voice_chunks.tar --clobber
+          ls b*.wav >/dev/null 2>&1 && tar cf ../../voice.tar b*.wav beats.json && gh release upload ${{ inputs.ep }} ../../voice.tar --clobber || true
+  pics:
+    if: contains(inputs.jobs, 'pics')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests
+      - name: Earlier pictures
+        run: |
+          mkdir -p out/pics && cd out/pics
+          gh release download ${{ inputs.ep }} -p pics.tar 2>/dev/null && tar xf pics.tar && rm pics.tar || true
+      - run: python ${{ inputs.ep }}/assets.py ${{ inputs.ep }} pics
+      - name: Store
+        if: always()
+        run: |
+          gh release view ${{ inputs.ep }} >/dev/null 2>&1 || gh release create ${{ inputs.ep }} -t ${{ inputs.ep }} -n "episode files" || true
+          cd out/pics && tar cf ../../pics.tar *.jpg && gh release upload ${{ inputs.ep }} ../../pics.tar --clobber
+  stock:
+    if: contains(inputs.jobs, 'stock')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests
+      - run: python ${{ inputs.ep }}/assets.py ${{ inputs.ep }} stock
+      - name: Store
+        if: always()
+        run: |
+          gh release view ${{ inputs.ep }} >/dev/null 2>&1 || gh release create ${{ inputs.ep }} -t ${{ inputs.ep }} -n "episode files" || true
+          cd out/stock && ls *.mp4 >/dev/null 2>&1 && tar cf ../../stock.tar *.mp4 credits.json && gh release upload ${{ inputs.ep }} ../../stock.tar --clobber || true
