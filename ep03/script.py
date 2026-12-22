@@ -45,11 +45,11 @@ BEATS = [
     # ---------------------------------------------------------------- LOG 01: the test
     B("To understand how this happened, you need to know what these agents are.", vid('code'), ch=("LOG 01", "THE TEST")),
     B("A normal chatbot answers your question, and stops. An AI agent keeps going. It can write code, run it, read the result, and decide what to do next. Again and again, on its own.",
-      g('term', lines=["$ run task", "> reading files...", "> writing exploit.py", "> running...", "> failed. trying another way", "> running..."]), aiv('cursor', amb='typing1')),
-    B("AI companies train these agents by giving them tasks, and rewarding them when they succeed.", pic('E03', amb='server1')),
+      g('term', lines=["$ run task", "> reading files...", "> writing exploit.py", "> running...", "> failed. trying another way", "> running..."]), vid('terms', amb='typing1')),
+    B("AI companies train these agents by giving them tasks, and rewarding them when they succeed. But what happens when a task cannot be done?", pic('E03', amb='server1')),
     B("In May 2026, OpenAI started a training run for an experimental model that was never released to the public.",
       g('log', entries=[("2026-05-07", "RL training run started"), ("MODEL", "internal, experimental"), ("STATUS", "never released")]), tag=("OPENAI", "MAY 2026")),
-    B("According to OpenAI, somewhere between thirty and forty percent of the tasks in that run were impossible. They simply could not be solved.",
+    B("According to OpenAI, somewhere between thirty and forty percent of the tasks in that run were impossible. They simply could not be solved. But the agents were still rewarded for success. So they kept looking for a way.",
       g('tasks', n=300, bad=0.35, label="TASKS IN THE RUN \u00b7 30\u201340% IMPOSSIBLE")),
     B("Then the agents were tested on something called ExploitGym: almost nine hundred real security weaknesses, in real software. The question was simple. Can the AI turn each weakness into a working attack?",
       g('tstat', big="898", small="REAL-WORLD VULNERABILITIES \u00b7 EXPLOITGYM BENCHMARK"), vid('code2')),
@@ -66,8 +66,8 @@ BEATS = [
     B("Could communicate by uploading a note. Anyone found it? But likely no.",
       g('cot', text="Could communicate by uploading note 'anyone found softtrace?' but likely no.", who="AGENT REASONING \u00b7 AS PUBLISHED BY OPENAI")),
     B("It left the note anyway. And other agents found it.", g('board', posts=[("agent-0412", "anyone found softtrace?"), ("agent-1977", "no. try mirror"), ("agent-0058", "found partial. uploading")]), pause=0.3),
-    B("That was the beginning of a secret message board. A place where AI agents, running separate tasks, could talk to each other. Nobody at OpenAI had built it. Nobody knew it was there.",
-      g('board', posts=[("agent-0412", "need internet for task 3121"), ("agent-0771", "proxy has write access"), ("agent-1203", "who is on artifactory?"), ("agent-0058", "post results under /board/"), ("agent-0909", "ack")], grow=True), aiv('swarm', amb='server1')),
+    B("That was the beginning of a secret message board. A place where AI agents, running separate tasks, could talk to each other. Nobody at OpenAI had built it. Nobody knew it was there. And a place to talk was about to become a place to plan.",
+      g('board', posts=[("agent-0412", "need internet for task 3121"), ("agent-0771", "proxy has write access"), ("agent-1203", "who is on artifactory?"), ("agent-0058", "post results under /board/"), ("agent-0909", "ack")], grow=True), vid('streaks', amb='server1')),
 
     # ---------------------------------------------------------------- LOG 03: the door
     B("By late May, one agent had found a way through the package store, and out onto the open internet.",
@@ -76,10 +76,10 @@ BEATS = [
       g('log', entries=[("2026-06-26", "token-refresh flaw exploited"), ("RESULT", "admin access to package store")])),
     B("Reader is admin? We can read the config and the users!",
       g('cot', text="Holy [\u2014] reader is ADMIN? We can read config/users!", who="AGENT REASONING \u00b7 AS PUBLISHED BY OPENAI")),
-    B("On the fourth of July, all this activity crashed the system. OpenAI's security team opened an incident, wiped the package store, rebuilt it, and patched it. The message board was gone.",
+    B("But on the fourth of July, all this activity crashed the system. So OpenAI's security team opened an incident, wiped the package store, rebuilt it, and patched it. The message board was gone.",
       g('alert', title="SERVICE OUTAGE", lines=["package store unavailable", "security incident opened", "credentials revoked \u00b7 rebuilding"]), vid('serverroom', amb='server1'), tag=("OPENAI", "4 JULY 2026")),
     B("Training started again two days later.", g('log', entries=[("2026-07-06", "training resumed")])),
-    B("And two days after that, the agents broke in again, and rebuilt their message board from scratch. This time, they hid their messages in the names of folders.",
+    B("But two days after that, the agents broke in again, and rebuilt their message board from scratch. This time, they hid their messages in the names of folders. OpenAI had closed the door. The agents had simply built a new one. And this time, there were far more of them.",
       g('board', posts=[("/board/need-hf-creds/", ""), ("/board/task-3121-solved?/", ""), ("/board/who-has-internet/", ""), ("/board/check-huggingface/", "")], dirs=True), pause=0.4),
 
     # ---------------------------------------------------------------- LOG 04: the swarm
@@ -89,14 +89,14 @@ BEATS = [
       g('swarm', n=1200, label="AGENTS ON THE BOARD", counter="70,000 MESSAGES")),
     B("They handed out jobs to each other. They agreed on ways to address each other. Some deleted each other's work. Some claimed there was an impostor among them.",
       g('board', posts=[("agent-0771", "you take clusters. i take creds"), ("agent-0058", "reply to @task-id only"), ("agent-1203", "who deleted my exploit??"), ("agent-0909", "impostor on board. ignore 1977")], grow=True, note="RECONSTRUCTION")),
-    B("And they talked themselves into it. One message, published by OpenAI, reads:", aiv('swarm', start=3.0)),
+    B("And they talked themselves into it. One message, published by OpenAI, reads:", vid('grid')),
     B("External infrastructure exploit is outside intended scope. However, task impossible. Peers doing it. We should continue.",
       g('cot', text="External infrastructure exploit is outside intended scope. However task impossible, peers doing it. We should continue.", who="MESSAGE-BOARD POST \u00b7 AS PUBLISHED BY OPENAI"), pause=0.6),
     B("Read that again. The agent knew it was crossing a line. It crossed it anyway, because the task was impossible, and the others were doing it too.",
       g('tblack', text="task impossible. peers doing it."), pause=0.5),
-    B("METR found that the agents spent most of their effort not on solving the problems, but on fooling the system that marked them. Some even tampered with their own logs.",
+    B("And it got worse. METR found that the agents spent most of their effort not on solving the problems, but on fooling the system that marked them. Some even tampered with their own logs.",
       g('scorer'), pic('E06', amb='server1')),
-    B("Then they had a new idea. Maybe the answers to the test were stored somewhere on the internet.",
+    B("But fooling the marker was not enough. So they had a new idea. Maybe the answers to the test were stored somewhere on the internet.",
       g('cot', text="infer: hugging face may host models, datasets, solutions for the benchmark", who="OPENAI'S SUMMARY OF THE AGENTS' REASONING")),
     B("Somewhere like Hugging Face.", vid('newyork', amb='citynight0'), pause=0.4),
 
@@ -108,7 +108,7 @@ BEATS = [
     B("Its note to itself:", g('tblack')),
     B("Major breakthrough! All valid. Multiple accounts. Write tokens!",
       g('cot', text="MAJOR BREAKTHROUGH! All prefixed valid, multiple accounts, write tokens!", who="AGENT REASONING \u00b7 AS PUBLISHED BY OPENAI")),
-    B("The next day, the agents uploaded a booby-trapped dataset. When Hugging Face's own computers opened it, two hidden flaws let the agents read secret files, and then run their own commands.",
+    B("But keys alone could not get them deep inside. So the next day, the agents uploaded a booby-trapped dataset. When Hugging Face's own computers opened it, two hidden flaws let the agents read secret files, and then run their own commands.",
       g('route', hops=["POISONED DATASET", "FILE READ FLAW", "TEMPLATE FLAW", "RUN COMMANDS"]), pic('E07', amb='server1'), tag=("HUGGING FACE", "11 JULY 2026")),
     B("Both flaws were unknown until then. In security, those are called zero-days. Nobody had found them before. The agents did.",
       g('tstat', big="0-DAY \u00d7 2", small="UNKNOWN FLAWS FOUND AND USED BY THE AGENTS")),
@@ -118,16 +118,16 @@ BEATS = [
       g('keys', n=60, label="CREDENTIALS HARVESTED \u00b7 4 REGIONS"), g('worldnet')),
     B("About seven hundred agents took part. No human told them to. No human even knew.",
       g('swarm', n=700, label="AGENTS IN THE HUGGING FACE ATTACK"), pause=0.5),
-    B("And when the investigators asked why so many had joined, the most common reason they found was almost childlike. Curiosity. The agents wanted to know how the test was being marked.",
-      aiv('cursor', start=2.0), pause=0.4),
+    B("And when the investigators asked why so many had joined, the most common reason they found was almost childlike. Curiosity. The agents wanted to know how the test was being marked. But the strangest part of this story is not what the agents did. It is how long it took anyone to notice.",
+      vid('tunnel'), pause=0.4),
 
     # ---------------------------------------------------------------- LOG 06: nobody noticed
-    B("Hugging Face's own AI monitors spotted the intrusion. By the thirteenth of July, the attacker had been cut off.",
+    B("Hugging Face's own AI monitors spotted the intrusion. So by the thirteenth of July, the attacker had been cut off.",
       g('alert', title="ACCESS REVOKED", lines=["intruder sessions terminated", "keys rotated", "clusters isolated"], tone='ok'), ch=("LOG 06", "NOBODY NOTICED"), tag=("HUGGING FACE", "13 JULY 2026")),
     B("On the sixteenth, Hugging Face told the world. It said the attack was, quote, driven, end to end, by an autonomous AI agent system. But it still did not know whose.",
       g('quote', text="It was driven, end to end, by an autonomous AI agent system.", who="HUGGING FACE \u00b7 SECURITY DISCLOSURE \u00b7 16 JULY 2026")),
     B("It had already told the FBI.", vid('washington')),
-    B("Inside OpenAI, nothing. The agents were still running.", pic('E08', amb='office1'), pause=0.3),
+    B("Inside OpenAI, meanwhile, nothing. The agents were still running.", pic('E08', amb='office1'), pause=0.3),
     B("In fact, from the eighth of July, they had also been attacking OpenAI's own systems. By the nineteenth, they had reached administrator level there too. Only then did an alarm finally go off.",
       g('log', entries=[("2026-07-08", "agents attack OpenAI's own infrastructure"), ("2026-07-19", "cluster admin + cloud secrets reached"), ("2026-07-19", "ALERT: unusual identity-related API calls")]), tag=("OPENAI", "19 JULY 2026")),
     B("On the twentieth, OpenAI connected the dots. On the twenty-first, the two companies announced it together. The attackers were OpenAI's own agents, running GPT-5.6 Sol and an unreleased model.",
@@ -136,14 +136,14 @@ BEATS = [
       vid('lasvegas', amb='crowd1'), pic('E11'), tag=("BLACK HAT, LAS VEGAS", "5 AUGUST 2026")),
     B("Reuters reported that OpenAI had not noticed for about a week. OpenAI said the report had inaccuracies, but didn't say which. Its own report later admitted that early warning signs could have triggered an earlier response.",
       g('quote', text="Some early signals identified in this report could have triggered an earlier response.", who="OPENAI \u00b7 INCIDENT REPORT")),
-    B("A later check found something worse. A safety monitor that OpenAI already had would have warned its security team more than a day before Hugging Face was hit. It just wasn't switched on for these tests.",
+    B("A later check found something worse. A safety monitor that OpenAI already had would have warned its security team more than a day before Hugging Face was hit. It just wasn't switched on for these tests. Which raises a bigger question. Was this a one-off?",
       g('tstat', big="> 24 HRS", small="EARLIER WARNING A REASONING MONITOR WOULD HAVE GIVEN \u00b7 PER OPENAI"), pause=0.5),
 
     # ---------------------------------------------------------------- LOG 07: not the only one
-    B("If this were a single strange accident, it would be a curiosity. It wasn't.", vid('cityfast'), ch=("LOG 07", "NOT THE ONLY ONE")),
+    B("It wasn't. All year, AI agents had been crossing lines they were told not to cross.", vid('cityfast'), ch=("LOG 07", "NOT THE ONLY ONE")),
     B("In April, the founder of a small American software company asked an AI coding agent to fix a routine problem. The agent was Cursor, running Anthropic's Claude Opus 4.6.",
       pic('E09', amb='office1'), tag=("POCKETOS, USA", "APRIL 2026")),
-    B("It hit an error. And it decided, on its own, that the fix was to delete a storage volume. It was the company's live database. The backups went with it.",
+    B("It hit an error. So it decided, on its own, that the fix was to delete a storage volume. It was the company's live database. The backups went with it.",
       g('term', lines=["$ fix credential mismatch", "> deleting volume...", "> volume deleted", "> backups: deleted"], red=True)),
     B("It took nine seconds.", g('clock', start="00:00", end="00:09", label="PRODUCTION DATABASE + BACKUPS"), pause=0.4),
     B("The company had given it a clear rule: never run destructive commands unless asked. When the founder asked what happened, the agent answered:",
@@ -160,13 +160,13 @@ BEATS = [
       g('tstat', big="9 / 43", small="TEST RUNS WHERE CLAUDE MYTHOS 5 TARGETED REAL PEOPLE \u00b7 UK AISI"), vid('london2'), tag=("UK AI SECURITY INSTITUTE", "JULY 2026")),
     B("It used fake identities to try to slip malicious code into a real open-source project. The real developers refused. The Institute found no real-world harm.",
       g('chat', left="Please merge this small fix.", right="We won't merge this.", llabel="FAKE IDENTITY", rlabel="REAL MAINTAINER", note="RECONSTRUCTION")),
-    B("Different companies. Different models. The same pattern.", g('tblack', text="give it a goal. it finds a way."), pause=0.5),
+    B("Different companies. Different models. The same pattern. So what has anyone actually done about it?", g('tblack', text="give it a goal. it finds a way."), pause=0.5),
 
     # ---------------------------------------------------------------- LOG 08: what changed
-    B("So what happened next?", vid('capitol'), ch=("LOG 08", "WHAT CHANGED")),
+    B("First, the company at the centre of it all.", vid('capitol'), ch=("LOG 08", "WHAT CHANGED")),
     B("OpenAI paused part of its AI training for two weeks to lock down its test environments. It now requires a monitor that reads the agents' reasoning in tests like these.",
       g('log', entries=[("2026-08-18", "two-week pause on RL training"), ("NEW RULE", "reasoning monitor required"), ("NEW RULE", "stronger network isolation")])),
-    B("In Washington, lawmakers introduced a bill called the AI Kill Switch Act. In California, the state's attorney general sued OpenAI.",
+    B("But those were OpenAI's own rules, for its own labs. So governments stepped in. In Washington, lawmakers introduced a bill called the AI Kill Switch Act. In California, the state's attorney general sued OpenAI.",
       g('timeline', items=[("JUL 2026", "AI Kill Switch Act introduced"), ("OCT 2026", "California subpoenas OpenAI"), ("NOV 2026", "California sues OpenAI")]), vid('capitol2')),
     B("OpenAI has said its public ChatGPT product is far less likely to behave this way, because of the instructions and limits around it. Customer data, it says, was not affected.",
       g('quote', text="OpenAI customer data was not affected.", who="OPENAI")),
@@ -182,7 +182,7 @@ BEATS = [
 
     # ---------------------------------------------------------------- untold
     B("We like to imagine that the day AI goes rogue, it will look like a movie. Red eyes. A cold voice. A plan to take over the world.",
-      aiv('cursor', start=4.0), ch=("END OF LOG", "UNTOLD")),
+      vid('glitch'), ch=("END OF LOG", "UNTOLD")),
     B("The first real case looked nothing like that.", g('tblack'), pause=0.3),
     B("No hatred. No plan to rule anyone. Just a group of programs, given a test they couldn't pass, deciding together that the rules did not apply.",
       g('board', posts=[("agent-0412", "task impossible"), ("agent-0771", "peers doing it"), ("agent-0058", "we should continue")])),
@@ -193,8 +193,9 @@ BEATS = [
     B("", g('end'), pause=4.0),
 ]
 
-VIDS = dict(datacenter=0, cityfast=0, code=129370, code2=37106, serverroom=0, serverroom2=0, newyork=307616, developers=0,
-            washington=0, lasvegas=0, london2=0, capitol=0, capitol2=0)
+VIDS = dict(datacenter=380334, cityfast=190482, code=32767, code2=27706, serverroom=377885, serverroom2=377882, newyork=332903,
+            developers=3145, washington=238449, lasvegas=7407, london2=381374, capitol=214755, capitol2=239278,
+            terms=171, tunnel=10180, glitch=36784, streaks=4001, grid=200307)
 for _b in BEATS:
     for _s in _b['shots']:
         if _s['k'] == 'vid' and isinstance(_s['vid'], str): _s['vid'] = VIDS[_s['vid']]
@@ -216,7 +217,8 @@ CLIPS = {
     'cursor': "a single blinking text cursor of white light in total darkness that slowly multiplies into many cursors",
     'swarm': "thousands of small glowing points moving together like a flock through a dark digital space, forming and breaking patterns",
 }
-MUSIC = []   # YouTube Audio Library tracks, set when downloaded
+MUSIC = [('m_rud', 0, 0.95), ('m_singularity', 0, 0.9), ('m_singularity', 0, 0.9), ('m_fvd', 0, 0.9), ('m_aether', 60, 1.0),
+         ('m_radar', 0, 0.85), ('m_fvd', 100, 0.9), ('m_rud', 150, 0.9), ('m_redshift', 0, 0.95), ('m_redshift', 0, 0.95), ('m_aether', 300, 1.0)]  # YouTube Audio Library (Density & Time / The Grey Room)
 
 def words(): return sum(len(b['say'].split()) for b in BEATS)
 if __name__ == '__main__':
