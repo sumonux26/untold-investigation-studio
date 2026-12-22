@@ -13,7 +13,7 @@ STYLE = ("cinematic 3D clay render, stylized clay human figures with smooth simp
 
 def pic(f, move='push', amb=None): return dict(k='img', file=f, move=move, **({'amb': amb} if amb else {}))
 def aiv(key, start=0.0, amb=None): return dict(k='aiv', key=key, start=start, **({'amb': amb} if amb else {}))
-def vid(name, amb=None): return dict(k='vid', vid=name, **({'amb': amb} if amb else {}))
+def vid(name, amb=None, start=None): return dict(k='vid', vid=name, **({'amb': amb} if amb else {}), **({'start': start} if start is not None else {}))
 def g(kind, **kw): return dict(k='g', kind=kind, **kw)
 def B(say, *shots, tag=None, ch=None, pause=0.0): return dict(say=say, shots=list(shots), tag=tag, ch=ch, pause=pause)
 
@@ -124,7 +124,7 @@ BEATS = [
 
     # ---------------------------------------------------------------- 5: india
     B("Between the fourteenth and seventeenth of December, attackers got into a payment portal used by corporate customers of the Bank of Maharashtra, a state-run bank in Pune.",
-      vid('india2'), pic('P20', amb='office1'), ch=("CHAPTER FIVE", "INDIA"), tag=("PUNE, INDIA", "14\u201317 DECEMBER 2026")),
+      vid('india', start=6.0), pic('P20', amb='office1'), ch=("CHAPTER FIVE", "INDIA"), tag=("PUNE, INDIA", "14\u201317 DECEMBER 2026")),
     B("According to reports, they got around the bank's two-person approval system and its one-time passwords.", g('approve')),
     B("Then they moved fast. One thousand, one hundred and thirteen transactions. Ninety-two and a half crore rupees. Spread across accounts at fifty-seven different banks, to make it harder to follow.",
       g('ledger', title="OUTGOING TRANSFERS \u2014 CORPORATE PORTAL", total="\u20b992.5 CRORE", n=1113, cur='\u20b9'), g('scatter', label="\u20b992.5 CR", n=57)),
@@ -236,7 +236,12 @@ BEATS = [
 ]
 
 # Pixabay stock video ids (filled after hand-picking on pixabay.com)
-VIDS = {}
+VIDS = dict(singapore=308609, singapore2=198477, india=24544, dhaka=53176, dhaka2=339016, london=145582, paris=106217,
+            brussels=372254, europe=182580, athens=365564, prague=23670, newyork=202824, code=129370, code2=37106,
+            cricket=189845, freezer=20910, hongkong=267744, seoul=337459, stocks=307616)
+for _b in BEATS:
+    for _s in _b['shots']:
+        if _s['k'] == 'vid' and isinstance(_s['vid'], str): _s['vid'] = VIDS[_s['vid']]
 
 # Flow (Nano Banana) stills, saved as <assets>/pics2/<key>.jpg
 PICS = {
