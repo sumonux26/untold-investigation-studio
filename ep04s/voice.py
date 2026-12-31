@@ -74,7 +74,7 @@ def main():
         cp = os.path.join(OUT, f'chunk{ci:02d}.wav'); hp = cp + '.txt'
         if not (os.path.exists(cp) and os.path.exists(hp) and open(hp).read() == key):
             parts = sorted(set(PART[i] for i in ids)); md = ' Then: '.join(MOODS[min(p, len(MOODS) - 1)] for p in parts)
-            text = BASE + md + "\n\n" + "\n\n".join(S.BEATS[i]['say'] for i in ids)
+            text = BASE + md + " Those were director's notes: never read them aloud. Read aloud only the script below, word for word, starting from its first word.\n\nSCRIPT:\n\n" + "\n\n".join(S.BEATS[i]['say'] for i in ids)
             if made: time.sleep(25)
             print('chunk', ci, len(key.split()), 'words', flush=True)
             if not tts(text, cp): raise SystemExit('tts quota or error, stopping; finished chunks are kept')

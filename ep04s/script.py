@@ -77,7 +77,7 @@ BEATS = [
  B("That is what makes twenty twenty-seven dangerous."),
  B("Not a plan."),
  B("A collision."),
- B("You are not in that room. But you will feel it.", ch="WHAT YOU CAN DO"),
+ B("You're not in that room. But you will feel it.", ch="WHAT YOU CAN DO"),
  B("If the metals stop, cars, phones and anything with a motor cost more."),
  B("If the chips stop, the A.I. tools the world uses could split into two camps."),
  B("So what can you actually do? Three things."),
